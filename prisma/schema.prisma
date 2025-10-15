@@ -1,0 +1,132 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Users {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  phone     String?
+  address   String?
+  role      Role     @default(CLIENTE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones
+  mechanic      Mechanics?
+  appointments  Appointments[]
+
+  @@map("users")
+}
+
+model Mechanics {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relaciones
+  user                Users                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  services            ServicesOnMechanics[]
+  appointments        Appointments[]
+  mechanicsAvailability Mechanics_Availability[]
+
+  @@map("mechanics")
+}
+
+model Services {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  duration    Int      // Duración en minutos
+  price       Float
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relaciones
+  mechanics    ServicesOnMechanics[]
+  appointments Appointments[]
+
+  @@map("services")
+}
+
+model Appointments {
+  id        String   @id @default(uuid())
+  date      DateTime
+  startTime DateTime
+  endTime   DateTime
+  status    AppointmentStatus @default(PENDIENTE)
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones
+  userId     String
+  mechanicId String
+  serviceId  String
+
+  user     Users     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mechanic Mechanics @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
+  service  Services  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("appointments")
+}
+
+model Mechanics_Availability {
+  id         String   @id @default(uuid())
+  mechanicId String
+  dayOfWeek  Int      // 0: Domingo, 1: Lunes, ..., 6: Sábado
+  startTime  String   // Formato HH:MM
+  endTime    String   // Formato HH:MM
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relaciones
+  mechanic Mechanics @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
+
+  @@map("mechanics_availability")
+}
+
+// Tabla de unión para relación muchos a muchos entre Mechanics y Services
+model ServicesOnMechanics {
+  mechanicId String
+  serviceId  String
+  createdAt  DateTime @default(now())
+
+  mechanic Mechanics @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
+  service  Services  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([mechanicId, serviceId])
+  @@map("services_on_mechanics")
+}
+
+enum Role {
+  ADMINISTRADOR
+  MECANICO
+  CLIENTE
+}
+
+enum AppointmentStatus {
+  PENDIENTE
+  CONFIRMADO
+  COMPLETADO
+  CANCELADO
+  NO_SE_PRESENTO
+}
