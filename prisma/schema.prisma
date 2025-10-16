@@ -1,10 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -14,8 +7,8 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Users {
-  id        String   @id @default(uuid())
+model User {
+  id        Int      @id @default(autoincrement())
   name      String
   email     String   @unique
   password  String
@@ -26,48 +19,53 @@ model Users {
   updatedAt DateTime @updatedAt
 
   // Relaciones
-  mechanic      Mechanics?
-  appointments  Appointments[]
+  mechanic     Mechanic?
+  appointments Appointment[]
 
-  @@map("users")
+  @@map("users") // Esto permite usar prisma.user en el código
 }
 
-model Mechanics {
-  id          String   @id @default(uuid())
-  userId      String   @unique
+model Mechanic {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String   @unique
+  password    String
+  phone       String?
+  license     String?
   description String?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   // Relaciones
-  user                Users                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  services            ServicesOnMechanics[]
-  appointments        Appointments[]
-  mechanicsAvailability Mechanics_Availability[]
+  userId               Int      @unique
+  user                 User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  services             ServiceOnMechanic[]
+  appointments         Appointment[]
+  mechanicAvailability MechanicAvailability[]
 
-  @@map("mechanics")
+  @@map("mechanics") // Esto permite usar prisma.mechanic en el código
 }
 
-model Services {
-  id          String   @id @default(uuid())
+model Service {
+  id          Int      @id @default(autoincrement())
   name        String
   description String?
-  duration    Int      // Duración en minutos
+  duration    Int
   price       Float
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   // Relaciones
-  mechanics    ServicesOnMechanics[]
-  appointments Appointments[]
+  mechanics    ServiceOnMechanic[]
+  appointments Appointment[]
 
   @@map("services")
 }
 
-model Appointments {
-  id        String   @id @default(uuid())
+model Appointment {
+  id        Int      @id @default(autoincrement())
   date      DateTime
   startTime DateTime
   endTime   DateTime
@@ -77,41 +75,39 @@ model Appointments {
   updatedAt DateTime @updatedAt
 
   // Relaciones
-  userId     String
-  mechanicId String
-  serviceId  String
+  userId     Int
+  mechanicId Int
+  serviceId  Int
 
-  user     Users     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  mechanic Mechanics @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
-  service  Services  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mechanic Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
   @@map("appointments")
 }
 
-model Mechanics_Availability {
-  id         String   @id @default(uuid())
-  mechanicId String
-  dayOfWeek  Int      // 0: Domingo, 1: Lunes, ..., 6: Sábado
-  startTime  String   // Formato HH:MM
-  endTime    String   // Formato HH:MM
+model MechanicAvailability {
+  id         Int      @id @default(autoincrement())
+  mechanicId Int
+  dayOfWeek  Int
+  startTime  String
+  endTime    String
   isActive   Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  // Relaciones
-  mechanic Mechanics @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
+  mechanic Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
 
-  @@map("mechanics_availability")
+  @@map("mechanic_availabilities")
 }
 
-// Tabla de unión para relación muchos a muchos entre Mechanics y Services
-model ServicesOnMechanics {
-  mechanicId String
-  serviceId  String
+model ServiceOnMechanic {
+  mechanicId Int
+  serviceId  Int
   createdAt  DateTime @default(now())
 
-  mechanic Mechanics @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
-  service  Services  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  mechanic Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
   @@id([mechanicId, serviceId])
   @@map("services_on_mechanics")
